@@ -1,50 +1,68 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Grid Stability Toolkit</title>
-
+    <title>Simulatore DLL</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
+    <main class="container">
+        <header>
+            <p class="eyebrow">GRID STABILITY TOOLKIT</p>
+            <h1>Simulazione del modello</h1>
+            <p class="intro">Imposta i parametri del controllore e osserva la risposta allo step calcolata dalla DLL.</p>
+        </header>
 
-    <div class="container">
+        <form id="simulation-form">
+            <div class="fields">
+                <label>
+                    <span>Kp</span>
+                    <input type="number" name="kp" value="2" step="any" required>
+                </label>
+                <label>
+                    <span>Ki</span>
+                    <input type="number" name="ki" value="5" step="any" required>
+                </label>
+                <label>
+                    <span>Ampiezza dello step</span>
+                    <input type="number" name="step_amplitude" value="1" step="any" required>
+                </label>
+                <label>
+                    <span>Istante dello step (s)</span>
+                    <input type="number" name="step_time" value="1" min="0" step="any" required>
+                </label>
+                <label class="duration-field">
+                    <span>Tempo di simulazione (s)</span>
+                    <input type="number" name="simulation_time" value="10" min="0.01" max="600" step="any" required>
+                </label>
+            </div>
+            <button type="submit" id="simulate-button">Simula</button>
+        </form>
 
-        <h1>Grid Stability Toolkit</h1>
+        <p id="status" role="status" aria-live="polite"></p>
 
-        <label>Voltage (kV)</label>
-        <input type="number" id="voltage">
-
-        <label>Rated Power (MVA)</label>
-        <input type="number" id="power">
-
-        <label>Short Circuit Power (MVA)</label>
-        <input type="number" id="ssc">
-
-        <label>X/R Ratio</label>
-        <input type="number" id="xr">
-
-        <label>Frequency (Hz)</label>
-        <input type="number" id="frequency" value="50">
-
-        <button onclick="calculate()">
-            Calculate
-        </button>
-
-        <h2>Results</h2>
-
-        <p>SCR: <span id="scr">-</span></p>
-        <p>Z: <span id="z">-</span></p>
-        <p>R: <span id="r">-</span></p>
-        <p>X: <span id="x">-</span></p>
-
-    </div>
-
+        <section id="results" class="results" hidden>
+            <div class="summary">
+                <div><span>Uscita finale</span><strong id="final-output">-</strong></div>
+                <div><span>Picco uscita</span><strong id="peak-output">-</strong></div>
+                <div><span>Istante picco</span><strong id="peak-time">-</strong></div>
+            </div>
+            <div class="plot-heading">
+                <div>
+                    <h2>Risposta del modello</h2>
+                    <p>Ingresso a gradino e uscita della DLL nel tempo</p>
+                </div>
+                <div class="legend"><span class="legend-input"></span> Ingresso <span class="legend-output"></span> Uscita</div>
+            </div>
+            <div class="plot-wrapper">
+                <svg id="plot" viewBox="0 0 900 440" role="img" aria-label="Grafico di ingresso e uscita della simulazione"></svg>
+            </div>
+        </section>
+    </main>
     <script src="script.js"></script>
-
 </body>
 
 </html>
