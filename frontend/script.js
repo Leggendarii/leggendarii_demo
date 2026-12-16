@@ -22,7 +22,7 @@ form.addEventListener("submit", async (event) => {
 
     try {
         await new Promise((resolve) => requestAnimationFrame(resolve));
-        const data = simulate(payload);
+        const data = await simulate(payload);
         renderResults(data);
         statusMessage.textContent = `Simulazione completata nel browser · campionamento ${formatNumber(data.sample_time)} s`;
     } catch (error) {
