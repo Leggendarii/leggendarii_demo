@@ -1,9 +1,22 @@
-const SAMPLE_TIME = 0.01;
 const MAX_SIMULATION_TIME = 600;
-const OUTPUT_GAIN = 0.0099502;
-const STATE_FEEDBACK = 0.9900498;
+let modulePromise;
 
-export function simulate({ kp, ki, step_amplitude, step_time, simulation_time }) {
+async function loadModel() {
+    if (!modulePromise) {
+        modulePromise = import("./simulation-wasm.js").then(async ({ default: createModule }) => {
+            if (typeof process !== "undefined" && process.versions?.node) {
+                const { readFile } = await import("node:fs/promises");
+                return createModule({
+                    wasmBinary: await readFile(new URL("./simulation-wasm.wasm", import.meta.url))
+                });
+            }
+            return createModule();
+        });
+    }
+    return modulePromise;
+}
+
+export async function simulate({ kp, ki, step_amplitude, step_time, simulation_time }) {
     const parameters = { kp, ki, step_amplitude, step_time, simulation_time };
     for (const [name, value] of Object.entries(parameters)) {
         if (!Number.isFinite(value)) {
@@ -17,45 +30,62 @@ export function simulate({ kp, ki, step_amplitude, step_time, simulation_time })
         throw new Error(`Il tempo di simulazione deve essere maggiore di 0 e non superare ${MAX_SIMULATION_TIME} s.`);
     }
 
-    const started = performance.now();
-    const steps = Math.floor(simulation_time / SAMPLE_TIME + 1e-9) + 1;
-    const time = [];
-    const input = [];
-    const output = [];
-    let transferState = 0;
-    let integratorState = 0;
-
-    for (let index = 0; index < steps; index += 1) {
-        const currentTime = index * SAMPLE_TIME;
-        const inputValue = currentTime >= step_time - 1e-9 ? step_amplitude : 0;
-        const outputValue = OUTPUT_GAIN * transferState;
-        const error = inputValue - outputValue;
-
-        time.push(currentTime);
-        input.push(inputValue);
-        output.push(outputValue);
-
-        transferState = error * kp + integratorState + STATE_FEEDBACK * transferState;
-        integratorState += error * ki * SAMPLE_TIME;
+    const model = await loadModel();
+    const steps = model._simulation_steps(simulation_time);
+    if (steps < 1) {
+        throw new Error("Il modello non ha restituito un numero valido di campioni.");
     }
 
-    let peakIndex = 0;
-    for (let index = 1; index < output.length; index += 1) {
-        if (output[index] > output[peakIndex]) {
-            peakIndex = index;
+    const bytes = steps * Float64Array.BYTES_PER_ELEMENT;
+    const timePointer = model._malloc(bytes);
+    const inputPointer = model._malloc(bytes);
+    const outputPointer = model._malloc(bytes);
+    const summaryPointer = model._malloc(3 * Float64Array.BYTES_PER_ELEMENT);
+    if (!timePointer || !inputPointer || !outputPointer || !summaryPointer) {
+        for (const pointer of [timePointer, inputPointer, outputPointer, summaryPointer]) {
+            if (pointer) model._free(pointer);
         }
+        throw new Error("Memoria insufficiente per eseguire la simulazione.");
     }
 
-    return {
-        time,
-        input,
-        output,
-        sample_time: SAMPLE_TIME,
-        summary: {
-            final_output: output[output.length - 1],
-            peak_output: output[peakIndex],
-            peak_time: time[peakIndex],
-            elapsed_time: (performance.now() - started) / 1000
+    try {
+        const started = performance.now();
+        const result = model._simulate_model(
+            kp,
+            ki,
+            step_amplitude,
+            step_time,
+            simulation_time,
+            timePointer,
+            inputPointer,
+            outputPointer,
+            summaryPointer
+        );
+        if (result !== steps) {
+            throw new Error("Il modello non è riuscito a completare la simulazione.");
         }
-    };
+
+        const copySamples = (pointer, length = steps) => {
+            const start = pointer / Float64Array.BYTES_PER_ELEMENT;
+            return Array.from(model.HEAPF64.subarray(start, start + length));
+        };
+        const summary = copySamples(summaryPointer, 3);
+        return {
+            time: copySamples(timePointer),
+            input: copySamples(inputPointer),
+            output: copySamples(outputPointer),
+            sample_time: model._simulation_sample_time(),
+            summary: {
+                final_output: summary[0],
+                peak_output: summary[1],
+                peak_time: summary[2],
+                elapsed_time: (performance.now() - started) / 1000
+            }
+        };
+    } finally {
+        model._free(timePointer);
+        model._free(inputPointer);
+        model._free(outputPointer);
+        model._free(summaryPointer);
+    }
 }

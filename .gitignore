@@ -206,6 +206,10 @@ tempCodeRunnerFile.py
 # Ruff stuff:
 .ruff_cache/
 
+# Generated WebAssembly build output
+/frontend/simulation-wasm.js
+/frontend/simulation-wasm.wasm
+
 # PyPI configuration file
 .pypirc
 

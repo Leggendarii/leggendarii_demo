@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { simulate } from "./simulation.mjs";
 
-test("reproduces the generated model's discrete response", () => {
-    const result = simulate({
+globalThis.__dirname = dirname(fileURLToPath(import.meta.url));
+
+test("runs the generated model's discrete response", async () => {
+    const result = await simulate({
         kp: 2,
         ki: 5,
         step_amplitude: 1,
@@ -19,17 +23,30 @@ test("reproduces the generated model's discrete response", () => {
     assert.equal(result.summary.peak_time, 0.03);
 });
 
-test("rejects values outside the simulation limits", () => {
-    assert.throws(
-        () => simulate({ kp: 2, ki: 5, step_amplitude: 1, step_time: -1, simulation_time: 1 }),
+test("applies the step at the first matching sample", async () => {
+    const result = await simulate({
+        kp: 2,
+        ki: 5,
+        step_amplitude: 1,
+        step_time: 0.02,
+        simulation_time: 0.03
+    });
+
+    assert.deepEqual(result.input, [0, 0, 1, 1]);
+    assert.deepEqual(result.output, [0, 0, 0, 0.0199004]);
+});
+
+test("rejects values outside the simulation limits", async () => {
+    await assert.rejects(
+        simulate({ kp: 2, ki: 5, step_amplitude: 1, step_time: -1, simulation_time: 1 }),
         /step/
     );
-    assert.throws(
-        () => simulate({ kp: 2, ki: 5, step_amplitude: 1, step_time: 0, simulation_time: 601 }),
+    await assert.rejects(
+        simulate({ kp: 2, ki: 5, step_amplitude: 1, step_time: 0, simulation_time: 601 }),
         /600/
     );
-    assert.throws(
-        () => simulate({ kp: Number.NaN, ki: 5, step_amplitude: 1, step_time: 0, simulation_time: 1 }),
+    await assert.rejects(
+        simulate({ kp: Number.NaN, ki: 5, step_amplitude: 1, step_time: 0, simulation_time: 1 }),
         /finito/
     );
 });
