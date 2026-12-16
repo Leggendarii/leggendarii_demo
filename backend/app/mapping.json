@@ -1,0 +1,21 @@
+{
+  "source": "../main_ert_rtw",
+  "class": "main",
+  "dll": "feedback.dll",
+  "sample_time": 0.01,
+  "private_access": true,
+  "inputs": {
+    "Inpt_1": "rtU.Inpt_1"
+  },
+  "outputs": {
+    "Outpt_1": "rtY.Outpt_1"
+  },
+  "parameters": {
+    "Ki": "rtInstP.Ki",
+    "Kp": "rtInstP.Kp"
+  },
+  "states": {
+    "DiscreteTransferFcn_states": "rtDW.DiscreteTransferFcn_states",
+    "Integrator_DSTATE": "rtDW.Integrator_DSTATE"
+  }
+}
