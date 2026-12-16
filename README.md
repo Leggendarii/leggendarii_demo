@@ -1,17 +1,20 @@
 # leggendarii_demo
 
-## Simulazione della DLL
+## Simulazione nel browser
 
-Il frontend invia `Kp`, `Ki`, ampiezza e istante dello step e durata a
-`POST /simulate`; l'API restituisce ingresso, uscita e riepilogo della
-simulazione eseguita da `backend/app/main.py`.
+La pagina esegue la simulazione direttamente nel browser: non richiede un
+backend, installazioni o chiamate di rete. Inserisci `Kp`, `Ki`, ampiezza e
+istante dello step e durata, quindi premi **Simula**. Il modello usa un tempo
+di campionamento di 0,01 s e accetta durate fino a 600 s.
 
-Per avviare l'API dalla cartella `backend/app`:
+Avvia un server statico dalla radice del repository:
 
 ```sh
-uvicorn main:app --host 0.0.0.0 --port 8000
+python -m http.server 8000 --directory frontend
 ```
 
-Il backend deve essere eseguito su un sistema compatibile con la DLL in
-`backend/app/feedback.dll`. Per collegare il frontend ospitato su GitHub Pages,
-configurare in `frontend/script.js` l'URL pubblico dell'endpoint `/simulate`.
+Poi apri `http://localhost:8000` oppure pubblica la cartella `frontend` su
+GitHub Pages. La simulazione implementa il modello discreto generato da
+Simulink, con gli stessi parametri iniziali e coefficienti. Il backend Python
+e la DLL in `backend/app` restano disponibili per eventuali usi separati, ma
+non sono più necessari per la pagina web.

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulatore DLL</title>
+    <title>Simulatore del modello</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -13,7 +13,7 @@
         <header>
             <p class="eyebrow">GRID STABILITY TOOLKIT</p>
             <h1>Simulazione del modello</h1>
-            <p class="intro">Imposta i parametri del controllore e osserva la risposta allo step calcolata dalla DLL.</p>
+            <p class="intro">Imposta i parametri del controllore e osserva la risposta allo step calcolata nel browser.</p>
         </header>
 
         <form id="simulation-form">
@@ -53,7 +53,7 @@
             <div class="plot-heading">
                 <div>
                     <h2>Risposta del modello</h2>
-                    <p>Ingresso a gradino e uscita della DLL nel tempo</p>
+                    <p>Ingresso a gradino e uscita del modello nel tempo</p>
                 </div>
                 <div class="legend"><span class="legend-input"></span> Ingresso <span class="legend-output"></span> Uscita</div>
             </div>
@@ -62,7 +62,7 @@
             </div>
         </section>
     </main>
-    <script src="script.js"></script>
+    <script type="module" src="script.js"></script>
 </body>
 
 </html>
