@@ -1,4 +1,5 @@
-const API_URL = "https://demo-api-33k5.onrender.com/simulate";
+import { simulate } from "./simulation.mjs";
+
 const form = document.getElementById("simulation-form");
 const statusMessage = document.getElementById("status");
 const simulateButton = document.getElementById("simulate-button");
@@ -8,6 +9,7 @@ const plot = document.getElementById("plot");
 form.addEventListener("submit", async (event) => {
     event.preventDefault();
     statusMessage.textContent = "";
+    statusMessage.classList.remove("error");
     results.hidden = true;
     simulateButton.disabled = true;
     simulateButton.textContent = "Simulazione in corso…";
@@ -19,19 +21,10 @@ form.addEventListener("submit", async (event) => {
     );
 
     try {
-        const response = await fetch(API_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-        });
-        const data = await response.json();
-        if (!response.ok) {
-            const detail = typeof data.detail === "string" ? data.detail : "Parametri non validi.";
-            throw new Error(detail);
-        }
-
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const data = simulate(payload);
         renderResults(data);
-        statusMessage.textContent = `Simulazione completata · campionamento ${formatNumber(data.sample_time)} s`;
+        statusMessage.textContent = `Simulazione completata nel browser · campionamento ${formatNumber(data.sample_time)} s`;
     } catch (error) {
         statusMessage.textContent = `Impossibile completare la simulazione: ${error.message}`;
         statusMessage.classList.add("error");
@@ -42,7 +35,6 @@ form.addEventListener("submit", async (event) => {
 });
 
 function renderResults(data) {
-    statusMessage.classList.remove("error");
     document.getElementById("final-output").textContent = formatNumber(data.summary.final_output);
     document.getElementById("peak-output").textContent = formatNumber(data.summary.peak_output);
     document.getElementById("peak-time").textContent = `${formatNumber(data.summary.peak_time)} s`;
