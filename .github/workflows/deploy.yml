@@ -14,7 +14,7 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ (steps.deployment.outcome == 'success' && steps.deployment.outputs.page_url) || (steps.deployment_retry.outcome == 'success' && steps.deployment_retry.outputs.page_url) || (steps.deployment_final.outcome == 'success' && steps.deployment_final.outputs.page_url) }}
 
     runs-on: ubuntu-latest
 
@@ -39,4 +39,25 @@ jobs:
 
       - name: Deploy
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      # The artifact may not be immediately visible to deploy-pages after upload.
+      - name: Wait before retrying deployment
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 15
+
+      - name: Retry deployment
+        if: steps.deployment.outcome == 'failure'
+        id: deployment_retry
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Wait before final deployment attempt
+        if: steps.deployment_retry.outcome == 'failure'
+        run: sleep 45
+
+      - name: Final deployment attempt
+        if: steps.deployment_retry.outcome == 'failure'
+        id: deployment_final
         uses: actions/deploy-pages@v4
